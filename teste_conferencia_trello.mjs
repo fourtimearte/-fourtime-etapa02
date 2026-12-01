@@ -196,6 +196,28 @@ papel = await p.evaluate(() => { atvMontaImpressao(); const f = document.querySe
   atvDesmontaImpressao(); return r; });
 checa('a impressao da Atividade continua igual', papel, ['Relatório de Atividade', 10, 6]);
 
+console.log('\n[4b] a lupa do DTF (v3.388): abre o Fourtime Companion');
+await p.evaluate(() => confAbre());
+await p.waitForFunction(() => confLido() && !CONF.lendo, null, { timeout: 30000 });
+const LU = await p.evaluate(() => [...document.querySelectorAll('#atvPage .atv-linha.conf .ped .conf-lupa')].map(b => b.dataset.ped));
+checa('uma lupa ao lado de cada numero de pedido', LU, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441']);
+checa('pasta padrao do DTF 2026', await p.evaluate(() => dtfPasta()), 'G:\\Meu Drive\\# ETIQUETAS - VEGETAL - DTF\\DTF\\DTF 2026');
+checa('o link do Companion', await p.evaluate(() => dtfLink('PD004580')),
+  'fourtime-companion://buscar?pasta=G%3A%5CMeu%20Drive%5C%23%20ETIQUETAS%20-%20VEGETAL%20-%20DTF%5CDTF%5CDTF%202026&q=PD004580');
+checa('a pasta trocada vale so nesta maquina', await p.evaluate(() => { localStorage.setItem('fourtime_pasta_dtf', 'D:\\DTF');
+  const r = dtfLink('PD1'); localStorage.removeItem('fourtime_pasta_dtf'); return r; }), 'fourtime-companion://buscar?pasta=D%3A%5CDTF&q=PD1');
+checa('o numero continua sendo o texto da celula', await p.evaluate(() => document.querySelector('#atvPage .atv-linha.conf .ped').textContent), 'PD004421');
+checa('a lupa cabe na coluna do pedido', await p.evaluate(() => { const c = document.querySelector('#atvPage .atv-linha.conf .ped');
+  return c.scrollWidth <= c.clientWidth + 0.5; }), true);
+await p.evaluate(() => { window.__ir = null; });
+await p.click('#atvPage .atv-linha.conf .conf-lupa');
+await p.waitForTimeout(300);
+checa('o clique avisa e a pagina continua no lugar', await p.evaluate(() => [!!document.querySelector('#atvPage .atv-linha.conf'),
+  /Procurando "PD004421" no Fourtime Companion/.test(document.body.textContent)]), [true, true]);
+checa('a lupa nao vai para o papel', await p.evaluate(() => { atvMontaImpressao(); const n = document.querySelectorAll('#atvPrint .conf-lupa').length;
+  atvDesmontaImpressao(); return n; }), 0);
+checa('a configuracao tem a Pasta do DTF', await p.evaluate(() => !!document.getElementById('cfgPastaDtf')), true);
+
 console.log('\n[5] o Trello recusa');
 ERRO = 'O Trello recusou a leitura (401) em boards.';
 await p.evaluate(() => confAbre());
