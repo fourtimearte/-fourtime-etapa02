@@ -363,7 +363,7 @@ r = await p.evaluate(() => ({
 console.log('     ' + JSON.stringify({ ...r, sel: r.sel && r.sel.iso }));
 checa('o calendario abre com seis semanas na grade', [r.aberto, r.dias], [true, 42]);
 checa('  o dia de hoje do pedido vem marcado', r.sel.iso, '2026-08-18');
-checa('  a semana aberta fica sombreada, os seis dias', r.naSemana, 6);
+checa('  a semana aberta fica sombreada, os sete dias (v3.389)', r.naSemana, 7);
 checa('  e o rodape diz o que a escolha faz', /em que semana/.test(r.pe), true);
 await p.evaluate(() => document.querySelector('#atvCal button[data-iso="2026-08-21"]').click());
 await filaVazia();
@@ -406,7 +406,7 @@ await p.evaluate(() => atvTrocaSemana(-1));
 await carregou();
 r = await p.evaluate(() => ({ semana: ATV.semana,
   achou: ATV.linhas.filter(l => l.id === 'ID00000002xx').length }));
-checa('na semana de 10/08 ele aparece', [r.semana, r.achou], ['2026-08-10', 1]);
+checa('na semana de 09/08 (domingo) ele aparece', [r.semana, r.achou], ['2026-08-09', 1]);
 await p.evaluate(() => atvTrocaSemana(1));
 await carregou();
 /* devolve para onde estava, para as secoes seguintes acharem seis linhas */
@@ -1130,7 +1130,7 @@ await p.waitForTimeout(800);
 r = await p.evaluate(() => ({ semana: ATV.semana, linhas: ATV.linhas.length,
   tit: document.getElementById('atvSemTit').textContent }));
 console.log('     ' + JSON.stringify(r));
-checa('a semana anterior e a de 10/08', r.semana, '2026-08-10');
+checa('a semana anterior e a de 09/08 (domingo)', r.semana, '2026-08-09');
 checa('  e ela sai do MESMO indice, sem ler nada novo', r.linhas, 0);
 await p.click('#atvSeguinte');
 await p.waitForTimeout(800);

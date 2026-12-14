@@ -31,7 +31,7 @@ from ft_drive_falso import ARQ, poe, le, _fake_acha, instala
 instala(S)
 
 cli = TestClient(S.app, base_url="https://testserver")
-ED = {"X-FT-Editor": "3.384"}
+ED = {"X-FT-Editor": "3.389"}   # o piso subiu para 3.389 (semana de domingo)
 
 DOC = {
     "_formato": "FOURTIME_ORCAMENTO", "_versao": 2,

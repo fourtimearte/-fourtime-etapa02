@@ -1406,12 +1406,12 @@ await pEd.click('#atvAnterior');
 await carregou();
 r = await pEd.evaluate(() => ({ semana: ATV.semana, linhas: ATV.linhas.length }));
 console.log('     ' + JSON.stringify(r));
-checa('a semana anterior e a de 10/08', r.semana, '2026-08-10');
+checa('a semana anterior e a de 09/08 (domingo, v3.389)', r.semana, '2026-08-09');
 checa('  e nao ha pedido nenhum planejado nela', r.linhas, 0);
 await pEd.click('#atvSeguinte');
 await carregou();
 r = await pEd.evaluate(() => ({ semana: ATV.semana, linhas: ATV.linhas.length }));
-checa('voltar traz a semana de 17/08', r.semana, SEMANA);
+checa('voltar traz a semana de 16/08 (o domingo de 17/08)', r.semana, '2026-08-16');
 checa('  com os pedidos dela de volta, sem reler nada', r.linhas > 0, true);
 
 titulo('7h. A MARCA DE ATIVIDADE, PELA TELA DE PESSOAS');

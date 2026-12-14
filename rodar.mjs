@@ -55,6 +55,8 @@ const SUITES = [
      registro. Este roda o server.py por dentro, sem HTTP nem navegador,
      porque a regra do recado precisa ser cobrada onde ela mora. */
   'teste_indice_mensal',
+  /* v3.389 — a semana vai de domingo a sabado: nenhum pedido sem semana */
+  'teste_semana_domingo',
   /* v3.348 — a mesclagem do servidor: a exclusão vence o cadastro do
      mesmo envio, e a lápide só cede ao admin. É a regra que obriga o
      editor a cancelar a exclusão pendente ao recadastrar. */

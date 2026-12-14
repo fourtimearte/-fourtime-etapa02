@@ -268,8 +268,9 @@ ok('as onze colunas continuam com os mesmos nomes',
    JSON.stringify(velho.colunas) === JSON.stringify(
      ['','Pedido','Nome','Aviso','Departamento','Entrega','Planejamento','Total','Subl.','Person.','Atualização']),
    JSON.stringify(velho.colunas));
-ok('os seis dias e as trinta linhas continuam desenhados',
-   velho.dias === 6 && velho.linhas === 30, velho.dias + ' dias, ' + velho.linhas + ' linhas');
+/* v3.389: a semana ganhou o domingo, sete dias */
+ok('os sete dias e as trinta linhas continuam desenhados',
+   velho.dias === 7 && velho.linhas === 30, velho.dias + ' dias, ' + velho.linhas + ' linhas');
 
 console.log('\n=== 7. O RELATORIO DE PEDIDOS GANHOU O MESMO CABECALHO ===');
 /* Ate a v3.364 esta pagina mostrava a FOLHA IMPRESSA reduzida por

@@ -120,7 +120,12 @@ FT_PAPEL_VENDE = {"admin", "vendedor"}
 # v3.384: subiu para 3.384. A grade infantil ganhou o 16A. Um editor mais
 # velho abre o .ft, nao desenha a linha do 16A e, ao salvar, grava o
 # orcamento sem a quantidade do 16A: as pecas sumiriam em silencio.
-FT_EDITOR_PISO = "3.384"
+# v3.389: subiu para 3.389. A semana da Atividade passou a comecar no
+# DOMINGO, aqui (a virada do que nao foi feito) e no editor. Um editor
+# mais velho continua mostrando segunda a sabado: o pedido que a virada
+# coloca no domingo ficaria fora da tela dele, e quem arrasta na semana
+# errada grava planejamento errado.
+FT_EDITOR_PISO = "3.389"
 # o piso é aplicado logo depois de _versao_num() existir (ver abaixo)
 FT_EDITOR_MINIMO = os.environ.get("FT_EDITOR_MINIMO", FT_EDITOR_PISO).strip() or FT_EDITOR_PISO
 DB_PATH  = os.environ.get("FT_DB_PATH", os.path.join(os.path.dirname(__file__), "fourtime.db"))
@@ -3834,12 +3839,16 @@ def _atv_hoje_br():
             + timedelta(hours=FT_FUSO_HORAS)).strftime("%Y-%m-%d")
 
 
-def _atv_segunda_iso(iso):
-    """A segunda-feira da semana de uma data AAAA-MM-DD."""
+def _atv_inicio_semana_iso(iso):
+    """O domingo da semana de uma data AAAA-MM-DD (v3.389).
+
+       Ate a v3.388 era a segunda-feira, e o domingo nao era de semana
+       nenhuma. A fabrica passou a trabalhar no domingo: a semana vai de
+       domingo a sabado, igual ao editor."""
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(iso or "")):
         return ""
     d = datetime(int(iso[:4]), int(iso[5:7]), int(iso[8:10]))
-    return (d - timedelta(days=d.weekday())).strftime("%Y-%m-%d")
+    return (d - timedelta(days=(d.weekday() + 1) % 7)).strftime("%Y-%m-%d")
 
 
 def _atv_iso_de_br(br):
@@ -4186,12 +4195,12 @@ def _atv_le_orcamento(fid, nome, dia):
 
 
 def _atv_rola(docs, pega, hoje_iso=""):
-    """Passa para a segunda-feira de hoje tudo o que nao foi feito e ficou
-       numa semana que ja acabou. Devolve quantos rolaram.
+    """Passa para o primeiro dia da semana de hoje (o domingo, desde a
+       v3.389) tudo o que nao foi feito e ficou numa semana que ja acabou. Devolve quantos rolaram.
 
        `hoje_iso` existe para o teste dizer que dia e: uma regra que
        depende do calendario da maquina nao pode ser conferida."""
-    seg_hoje = _atv_segunda_iso(hoje_iso or _atv_hoje_br())
+    seg_hoje = _atv_inicio_semana_iso(hoje_iso or _atv_hoje_br())
     if not seg_hoje:
         return 0
     agora_iso = datetime.now(timezone.utc).isoformat()
@@ -4403,8 +4412,9 @@ def _atv_varre(mes_alvo, teto=400):
     # =================================================================
     #  A SEMANA QUE ACABOU NAO SEGURA O QUE NAO FOI FEITO  (v3.356)
     #
-    #  A regra cabe numa linha: nao finalizado e com planejamento ANTES da
-    #  segunda-feira de hoje vai para a segunda-feira de hoje.
+    #  A regra cabe numa linha: nao finalizado e com planejamento ANTES do
+    #  domingo desta semana vai para o domingo desta semana (v3.389; antes
+    #  era a segunda, e o domingo nao pertencia a semana nenhuma).
     #
     #  Ela ja quer dizer "so depois da semana terminar", sem precisar de
     #  nenhuma condicao a mais: dentro da semana corrente todo plan dela e

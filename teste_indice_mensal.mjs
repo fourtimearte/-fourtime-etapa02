@@ -266,9 +266,13 @@ checa("  e o que nasceu na data da entrega, nao", d["pedidos"]["V6"]["planManual
 #  que vem sem nada ter mudado.
 # ==================================================================
 print("\\n=== A ROLAGEM DA SEMANA QUE ACABOU (v3.356) ===")
-checa("a segunda de 01/09 e 31/08", S._atv_segunda_iso("2026-09-01"), "2026-08-31")
-checa("  a de 27/08 e 24/08", S._atv_segunda_iso("2026-08-27"), "2026-08-24")
-checa("  e lixo nao vira data", S._atv_segunda_iso("semana"), "")
+# v3.389: a semana comeca no DOMINGO. O domingo deixou de ser um dia de
+# semana nenhuma, que era onde os pedidos do dia 13/12/2026 sumiam.
+checa("o domingo de 01/09 e 30/08", S._atv_inicio_semana_iso("2026-09-01"), "2026-08-30")
+checa("  o de 27/08 e 23/08", S._atv_inicio_semana_iso("2026-08-27"), "2026-08-23")
+checa("  um domingo e o inicio da propria semana", S._atv_inicio_semana_iso("2026-08-30"), "2026-08-30")
+checa("  o sabado e o fim da semana do domingo anterior", S._atv_inicio_semana_iso("2026-09-05"), "2026-08-30")
+checa("  e lixo nao vira data", S._atv_inicio_semana_iso("semana"), "")
 
 def reg(**k):
     base = {"etapa": "corte", "planManual": False, "sumiu": False}
@@ -280,13 +284,14 @@ docs = {"2026-08": {"pedidos": {
           "C": reg(id="C", plan="2026-09-02"),
           "D": reg(id="D", plan="2026-08-20", etapa="silk", planManual=True),
           "E": reg(id="E", plan="2026-08-25", sumiu=True),
-          "F": reg(id="F", plan="2026-08-31")}},
+          "F": reg(id="F", plan="2026-08-31"),
+          "G": reg(id="G", plan="2026-08-30", etapa="corte")}},
         "2026-09": {"pedidos": {}}}
 pega = lambda m: docs.setdefault(m, {"pedidos": {}})
 n = S._atv_rola(docs, pega, "2026-09-01")
 achar = lambda i: next((p for d in docs.values() for k, p in d["pedidos"].items() if k == i), None)
 checa("rolam so os dois que ficaram para tras", n, 2)
-checa("  o nao finalizado vai para a segunda de hoje", achar("A")["plan"], "2026-08-31")
+checa("  o nao finalizado vai para o domingo desta semana", achar("A")["plan"], "2026-08-30")
 checa("  e guarda de onde saiu", achar("A")["rolou"], ["2026-08-27"])
 checa("  o finalizado fica onde acabou", achar("B")["plan"], "2026-08-27")
 checa("  quem esta na semana que vem nao se mexe", achar("C")["plan"], "2026-09-02")
@@ -294,20 +299,25 @@ checa("  quem esta na semana que vem nao se mexe", achar("C")["plan"], "2026-09-
 # data de entrega do orcamento", e nao "ele fica preso numa semana que
 # acabou". Sem isto, quem foi planejado a mao e nao terminou continua
 # sumindo da tela, que era o defeito relatado.
-checa("  o planejado a mao tambem rola", achar("D")["plan"], "2026-08-31")
+checa("  o planejado a mao tambem rola", achar("D")["plan"], "2026-08-30")
 checa("  e continua sendo manual", achar("D")["planManual"], True)
 checa("  quem saiu da pasta fica quieto", achar("E")["plan"], "2026-08-25")
-checa("  e quem ja estava na segunda nao ganha marca", achar("F").get("rolou"), None)
+checa("  e quem ja estava na semana nao ganha marca", achar("F").get("rolou"), None)
+checa("  o planejado no DOMINGO desta semana fica no domingo", achar("G")["plan"], "2026-08-30")
+checa("    sem marca de rolagem", achar("G").get("rolou"), None)
 
 checa("rodar de novo no mesmo dia nao mexe em nada", S._atv_rola(docs, pega, "2026-09-01"), 0)
 
 # uma semana depois, o que continua aberto rola outra vez e o registro
 # passa a lembrar dos DOIS enderecos: um aviso em cada semana por onde ele
 # passou sem ser feito
-S._atv_rola(docs, pega, "2026-09-08")
-checa("na semana seguinte ele rola de novo", achar("A")["plan"], "2026-09-07")
+# o proprio DOMINGO ja e semana nova: o que ficou aberto no sabado vira
+# domingo, e nao espera a segunda
+S._atv_rola(docs, pega, "2026-09-06")
+checa("no domingo seguinte ele rola de novo", achar("A")["plan"], "2026-09-06")
 checa("  lembrando dos dois lugares onde esteve",
-      achar("A")["rolou"], ["2026-08-27", "2026-08-31"])
+      achar("A")["rolou"], ["2026-08-27", "2026-08-30"])
+checa("  e o do domingo anterior rola junto", achar("G")["plan"], "2026-09-06")
 checa("  e muda de arquivo mensal junto", "A" in docs["2026-09"]["pedidos"], True)
 checa("  saindo do mes antigo", "A" in docs["2026-08"]["pedidos"], False)
 

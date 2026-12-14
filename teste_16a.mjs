@@ -106,7 +106,8 @@ console.log('\n[6] servidor');
 const srv = readFileSync(DIR + 'server.py', 'utf8');
 const m = srv.match(/_CLI_TAM_INFANTIL = \[([^\]]*)\]/);
 checa('server.py: pagina do cliente conhece o 16A', m && /"16A"/.test(m[1]) && m[1].trim().endsWith('"16A"'), true);
-checa('server.py: piso do editor em 3.384', (srv.match(/^FT_EDITOR_PISO = "([^"]+)"/m) || [])[1], '3.384');
+/* o piso so sobe: a v3.389 levou para 3.389 (a semana de domingo) */
+checa('server.py: piso do editor em 3.384 ou acima', +((srv.match(/^FT_EDITOR_PISO = "([^"]+)"/m) || [])[1]) >= 3.384, true);
 const pag = readFileSync(DIR + 'cliente/pagina.html', 'utf8');
 checa('pagina do cliente: lista padrao com o 16A', /infantil:\[[^\]]*'14A','16A'\]/.test(pag), true);
 
