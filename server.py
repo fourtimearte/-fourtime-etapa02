@@ -125,7 +125,10 @@ FT_PAPEL_VENDE = {"admin", "vendedor"}
 # mais velho continua mostrando segunda a sabado: o pedido que a virada
 # coloca no domingo ficaria fora da tela dele, e quem arrasta na semana
 # errada grava planejamento errado.
-FT_EDITOR_PISO = "3.389"
+# v3.390: subiu para 3.390. O campo `ordem` (posicao dentro do dia) so
+# existe daqui para frente; um editor velho arrastando para outro dia nao
+# mandaria a posicao, e o pedido cairia sem lugar no fim da fila.
+FT_EDITOR_PISO = "3.390"
 # o piso é aplicado logo depois de _versao_num() existir (ver abaixo)
 FT_EDITOR_MINIMO = os.environ.get("FT_EDITOR_MINIMO", FT_EDITOR_PISO).strip() or FT_EDITOR_PISO
 DB_PATH  = os.environ.get("FT_DB_PATH", os.path.join(os.path.dirname(__file__), "fourtime.db"))
@@ -3777,7 +3780,7 @@ _ATV_MEMORIA = {}         # "2026-08" -> {"doc":..., "fid":..., "mod":...}
 # os unicos campos que uma tela pode mudar. Tudo o mais e da varredura, e
 # essa separacao e a lei que impede o Gerar de desfazer o que foi decidido
 # a mao (ver _atv_varre).
-_ATV_CAMPOS_DA_TELA = {"etapa", "plan", "planManual", "concluidoEm", "obs", "aviso"}
+_ATV_CAMPOS_DA_TELA = {"etapa", "plan", "planManual", "concluidoEm", "obs", "aviso", "ordem"}
 # OS AVISOS (v3.372). Etapa diz ONDE o pedido esta; aviso diz o que esta
 # ATRAPALHANDO. Sao duas perguntas diferentes, e por isso dois campos: um
 # pedido pode estar em Costura e faltando tecido ao mesmo tempo.
@@ -4027,6 +4030,11 @@ def _atv_aplica(doc, id_ped, campo, valor, quem):
         v = str(valor or "")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
             raise HTTPException(status_code=400, detail="Data de planejamento inválida.")
+        if p.get("plan") != v:
+            # v3.390: a posicao dentro do dia e do dia. Mudou de dia, sai
+            # da fila do antigo; quem arrastou manda a posicao nova logo
+            # depois, no mesmo lote.
+            p.pop("ordem", None)
         p["plan"] = v
         # ESCOLHER A DATA E ASSINAR EMBAIXO. A partir daqui a varredura
         # nunca mais arrasta este pedido: e a marca que separa "acompanha
@@ -4046,6 +4054,18 @@ def _atv_aplica(doc, id_ped, campo, valor, quem):
         p["concluidoEm"] = v
     elif campo == "obs":
         p["obs"] = str(valor or "")[:400]
+    elif campo == "ordem":
+        # v3.390: posicao dentro do dia (1, 2, 3...). Vazio apaga.
+        if valor in (None, ""):
+            p.pop("ordem", None)
+        else:
+            try:
+                n = int(valor)
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Ordem inválida.")
+            if n < 1 or n > 9999:
+                raise HTTPException(status_code=400, detail="Ordem inválida.")
+            p["ordem"] = n
     elif campo == "aviso":
         v = str(valor or "")
         if v not in _ATV_AVISOS_VALIDOS:
@@ -4121,9 +4141,12 @@ async def ft_atv_recado(request: Request, resposta: Response):
                         mudanca_de_mes.append((mes, destino, pid,
                                                json.loads(json.dumps(p))))
                 mudancas[mes].append({"id": pid, "campo": campo})
-            for de, para, pid, _copia in mudanca_de_mes:
+            for k, (de, para, pid, _copia) in enumerate(mudanca_de_mes):
                 if de == mes and pid in (doc.get("pedidos") or {}):
-                    doc["pedidos"].pop(pid, None)
+                    # v3.390: leva o registro como ficou DEPOIS de todos os
+                    # recados deste mes, e nao a foto tirada no `plan`: a
+                    # ordem chega logo atras do plan e tem de ir junto.
+                    mudanca_de_mes[k] = (de, para, pid, doc["pedidos"].pop(pid))
                     tocou = True
             if tocou:
                 fid, mod = _atv_mes_grava(mes, doc, fid)
@@ -4227,6 +4250,7 @@ def _atv_rola(docs, pega, hoje_iso=""):
                 # aviso nas semanas passadas, nao para ser um diario
                 p["rolou"] = [x for x in hist if isinstance(x, str)][-12:]
                 p["plan"] = seg_hoje
+                p.pop("ordem", None)   # v3.390: a posicao era do dia que acabou
                 p["rolouEm"] = agora_iso
                 rolados += 1
                 destino = _atv_mes_de_iso(seg_hoje)

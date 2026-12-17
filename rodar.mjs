@@ -57,6 +57,9 @@ const SUITES = [
   'teste_indice_mensal',
   /* v3.389 — a semana vai de domingo a sabado: nenhum pedido sem semana */
   'teste_semana_domingo',
+  /* v3.390 — arrastar dentro do dia guarda a ordem */
+  'teste_ordem_do_dia',
+  'teste_ordem_servidor',
   /* v3.348 — a mesclagem do servidor: a exclusão vence o cadastro do
      mesmo envio, e a lápide só cede ao admin. É a regra que obriga o
      editor a cancelar a exclusão pendente ao recadastrar. */

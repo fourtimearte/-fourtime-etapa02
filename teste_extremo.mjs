@@ -1284,7 +1284,10 @@ console.log('     ' + JSON.stringify({ ...meio, buraco, ...r })
 checa('as tres pecas da animacao existem durante o arrasto',
   [meio.voando, meio.fantasma, buraco > 0], [1, 1, true]);
 checa('o dia mudou de verdade', r.plano, '2026-08-22');
-checa('  arrastar solta um recado de plan, e so', RECADOS.map(x => x.campo), ['plan']);
+/* v3.390: o arraste leva tambem a posicao no dia novo; o plan vai primeiro
+   e o resto e so `ordem`, nada de etapa ou obs */
+checa('  arrastar solta o plan primeiro, e o resto e so ordem',
+  [RECADOS[0] && RECADOS[0].campo, RECADOS.slice(1).every(x => x.campo === 'ordem')], ['plan', true]);
 checa('  gravado sem ninguem clicar em nada',
   MESES['2026-08'].pedidos['ID00000002xx'].plan, '2026-08-22');
 checa('  a etapa nao foi junto', MESES['2026-08'].pedidos['ID00000002xx'].etapa, 'prensa');
