@@ -3780,7 +3780,7 @@ _ATV_MEMORIA = {}         # "2026-08" -> {"doc":..., "fid":..., "mod":...}
 # os unicos campos que uma tela pode mudar. Tudo o mais e da varredura, e
 # essa separacao e a lei que impede o Gerar de desfazer o que foi decidido
 # a mao (ver _atv_varre).
-_ATV_CAMPOS_DA_TELA = {"etapa", "plan", "planManual", "concluidoEm", "obs", "aviso", "ordem"}
+_ATV_CAMPOS_DA_TELA = {"etapa", "plan", "planManual", "concluidoEm", "obs", "aviso", "ordem", "etq"}
 # OS AVISOS (v3.372). Etapa diz ONDE o pedido esta; aviso diz o que esta
 # ATRAPALHANDO. Sao duas perguntas diferentes, e por isso dois campos: um
 # pedido pode estar em Costura e faltando tecido ao mesmo tempo.
@@ -4054,6 +4054,13 @@ def _atv_aplica(doc, id_ped, campo, valor, quem):
         p["concluidoEm"] = v
     elif campo == "obs":
         p["obs"] = str(valor or "")[:400]
+    elif campo == "etq":
+        # v3.391: etiqueta feita. Quem marcou primeiro fica: marcar de novo
+        # nao troca a hora nem o nome. Vazio tira a marca.
+        if valor in (None, "", False):
+            p.pop("etq", None)
+        elif not p.get("etq"):
+            p["etq"] = {"em": datetime.now(timezone.utc).isoformat(), "quem": quem}
     elif campo == "ordem":
         # v3.390: posicao dentro do dia (1, 2, 3...). Vazio apaga.
         if valor in (None, ""):
@@ -4089,7 +4096,7 @@ async def ft_atv_recado(request: Request, resposta: Response):
        MUDAR O PLANEJAMENTO PODE ATRAVESSAR O MES (30/08 para 02/09). Nesse
        caso o registro SAI de um indice e ENTRA no outro. E a unica mudanca
        de endereco de verdade que existe, acontece pouco, e e explicita."""
-    u = exige_atividade(request, planejar=True)
+    u = exige_atividade(request)
     exige_token(request)
     exige_editor_atual(request)
     exige_orcamentos()
@@ -4103,6 +4110,10 @@ async def ft_atv_recado(request: Request, resposta: Response):
         raise HTTPException(status_code=400, detail="Sem recados.")
     if len(recados) > 200:
         raise HTTPException(status_code=400, detail="Recados demais de uma vez.")
+    # v3.391: quem faz a etiqueta nem sempre planeja. A marca `etq` vale para
+    # quem ve a Atividade; qualquer outro campo continua so do admin.
+    if any(not isinstance(r, dict) or r.get("campo") != "etq" for r in recados):
+        exige_atividade(request, planejar=True)
     quem = ""
     if isinstance(u, dict):
         quem = str(u.get("nome") or u.get("email") or "")

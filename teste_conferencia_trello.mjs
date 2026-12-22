@@ -181,7 +181,7 @@ let papel = await p.evaluate(() => { CONF.ativo = true; const n = atvMontaImpres
     caixas: [...f.querySelectorAll('.atv-f-res .cx .v')].map(v => v.textContent) };
   atvDesmontaImpressao(); return r; });
 checa('folha com o titulo da conferencia', papel.h3, 'Conferência do Trello · DTF');
-checa('TAGS DO TRELLO logo depois do NOME', papel.ths.slice(0, 4), ['Pedido', 'Nome', 'Tags do Trello', 'Aviso']);
+checa('TAGS DO TRELLO logo depois do NOME', papel.ths.slice(0, 4), ['Pedido', 'Nome', 'ETQ', 'Tags do Trello']);
 checa('no papel, so os de DTF', papel.pedidos, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441']);
 checa('no papel, as tags na ordem', papel.tags[0], ['URGENTE', 'DTF ENTREGUE', 'revisao h']);
 checa('no papel, os quatro quadros', papel.caixas, ['5', '4', '1', '1']);

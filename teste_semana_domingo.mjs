@@ -59,6 +59,8 @@ await p.route('**/api/trello/conferencia', r => r.fulfill({ status: 200, headers
   body: JSON.stringify({ ok: true, lidoEm: '2026-12-14T13:00:00Z', quadros: [], resultado: {} }) }));
 await p.route('**://ft.test/**', (r) => r.request().method() === 'OPTIONS'
   ? r.fulfill({ status: 204, headers: CORS }) : r.fallback());
+/* o rótulo 'semana de hoje' olha o relógio: hoje é fixo, 14/12/2026 */
+await p.clock.setFixedTime(new Date('2026-12-14T12:00:00'));
 await p.goto(URL_ED);
 await esperaPronto(p);
 

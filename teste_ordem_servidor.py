@@ -92,6 +92,24 @@ x = MEM["2027-01"]["pedidos"].get("X") or {}
 checa("  X chegou em janeiro com plan e ordem", [x.get("plan"), x.get("ordem")], ["2027-01-01", 1])
 checa("  Z desceu para 2", MEM["2027-01"]["pedidos"]["Z"].get("ordem"), 2)
 
+print("\n[4b] a etiqueta feita (v3.391)")
+MEM["2026-12"]["pedidos"]["W"] = reg(id="W")
+_ve = server.exige_atividade
+def so_ve(req, planejar=False):
+    if planejar:
+        raise HTTPException(status_code=403, detail="so admin")
+    return {"nome": "Daiane"}
+server.exige_atividade = so_ve
+manda = lambda *rs: cli.post("/api/ft/atv/recado", json={"recados": [dict(mes="2026-12", id="W", campo=c, valor=v) for c, v in rs]}).status_code
+checa("quem so ve pode marcar etq", manda(("etq", "1")), 200)
+e1 = MEM["2026-12"]["pedidos"]["W"].get("etq") or {}
+checa("  com o nome de quem marcou", e1.get("quem"), "Daiane")
+checa("  marcar de novo nao troca a hora", [manda(("etq", "1")), MEM["2026-12"]["pedidos"]["W"]["etq"]], [200, e1])
+checa("quem so ve continua sem mudar etapa", manda(("etapa", "corte")), 403)
+checa("  nem escondida junto de etq", manda(("etq", "1"), ("plan", "2026-12-20")), 403)
+checa("tirar a marca apaga", [manda(("etq", "")), "etq" in MEM["2026-12"]["pedidos"]["W"]], [200, False])
+server.exige_atividade = _ve
+
 print("\n[5] a varredura nao encosta na ordem")
 import inspect
 fonte = inspect.getsource(server._atv_varre) if hasattr(server, "_atv_varre") else ""
