@@ -24,7 +24,8 @@ const ped = (id, cliente, plan, x) => Object.assign({ id, pedido: 'PD00' + id, c
 const PEDIDOS = {
   '4610': ped('4610', 'ANDRE LUIZ', '2026-12-22'), '4611': ped('4611', 'VIAMAO & CIA', '2026-12-22'),
   '4612': ped('4612', 'JA FEITO', '2026-12-23', { etq: { em: '2026-12-21T13:00:00Z', quem: 'Daiane' } }),
-  '4613': ped('4613', 'NAO ABRE', '2026-12-23'), '4614': ped('4614', 'SEM PECA', '2026-12-23') };
+  '4613': ped('4613', 'NAO ABRE', '2026-12-23'), '4614': ped('4614', 'SEM PECA', '2026-12-23'),
+  '4615': ped('4615', 'SILK E SUBLI', '2026-12-24', { departamento: 'Silk + Sublimação' }), '4616': ped('4616', 'SO SUBLI', '2026-12-24', { departamento: 'DTF + Sublimação' }) };
 const ARQ = {}, RECADOS = [];
 const json = (r, o, st) => r.fulfill({ status: st || 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(o) });
 await p.route('**://ft.test/**', r => {
@@ -60,12 +61,19 @@ for (const id of Object.keys(casos)) {
   checa('pedido ' + id + ': igual ao PEDIDO INTEIRO do menu', canon(r.meu), canon(r.menu));
   checa('  tem peças de verdade (12)', r.meu.total.pecas, 12);
 }
+/* v3.392: só layout SEM sublimação leva etiqueta; o número do layout não muda */
+const tec = (...t) => ({ design: t.map(tag => ({ tag, cores: [] })) });
+ARQ['4615'] = doc('4615', 'SILK E SUBLI', [lay(PX('red'), { P: { q: '4', u: '' } }, tec('Subli')), lay(PX('blue'), { M: { q: '6', u: '' } }, tec('Silk')),
+  lay(PX('red'), { G: { q: '9', u: '' } }, tec('Silk', 'Subli')), lay(PX('green'), { G: { q: '2', u: '' } }, tec('DTF'))]);
+ARQ['4616'] = doc('4616', 'SO SUBLI', [lay(PX('red'), { P: { q: '4', u: '' } }, tec('Subli'))]);
+const misto = await p.evaluate(d => { const x = etqPacoteDoArquivo(d); return [x.tecnica, x.layouts.map(L => L.n), x.total.pecas, x.grupos.flatMap(g => g.layouts), etqForaSubli(d)]; }, ARQ['4615']);
+checa('silk + sublimação: só os layouts 2 e 4, com 8 peças', misto, ['PEDIDO', [2, 4], 8, [2, 4], 2]);
 ARQ['4614'] = doc('4614', 'SEM PECA', [lay(null, {})]);
 
 console.log('\n[2] marcar na lista');
 await p.evaluate(() => { FT_SYNC.url = 'http://ft.test'; Object.assign(FT_EU, { carregado: true, papel: 'editor', nome: 'Daiane', pode: ['atividade'] });
   ATV.hojeFixo = '2026-12-22'; ATV.semana = '2026-12-20'; confAbre(); });
-await p.waitForFunction(() => document.querySelectorAll('.atv-linha.conf').length === 5 && CONF.lidoEm, null, { timeout: 30000 });
+await p.waitForFunction(() => document.querySelectorAll('.atv-linha.conf').length === 7 && CONF.lidoEm, null, { timeout: 30000 });
 const bt = () => p.evaluate(() => { const x = document.getElementById('confEtq'); return [x.textContent, x.disabled]; });
 checa('nada marcado: botão apagado', await bt(), ['Exportar etiquetas', true]);
 await p.click('.conf-sel.dia[data-dia="2026-12-22"]');
@@ -99,16 +107,19 @@ checa('  e a seleção limpa', await bt(), ['Exportar etiquetas', true]);
 
 console.log('\n[5] já feito pergunta; o que não abre fica de fora');
 const marca = id => p.click('.atv-linha.conf[data-id="' + id + '"] .conf-sel');
-await marca('4610'); await marca('4613'); await marca('4614');
+await marca('4610'); await marca('4613'); await marca('4614'); await marca('4615'); await marca('4616');
 await p.click('#confEtq'); await p.waitForSelector('#ftEscFundo.on');
 checa('avisa que 1 já tem etiqueta', await p.textContent('#ftEscTitulo'), '1 pedido já tem etiqueta feita');
 await p.click('#ftEscBts .ft-esc-bt:nth-child(2)');
 await p.waitForSelector('#etqFundo.on');
-checa('"todos mesmo assim" traz o 4610', JSON.parse(await p.inputValue('#etqTxt')).pedido.numero, 'PD004610');
-checa('  os 2 com problema em vermelho', await p.evaluate(() => [...document.querySelectorAll('.etq-it.erro .r')].map(x => x.textContent.slice(0, 9))), ['não abriu', 'sem peças']);
+checa('"todos mesmo assim" traz o 4610', (await p.inputValue('#etqTxt')).split('\n\n').map(x => JSON.parse(x).pedido.numero), ['PD004610', 'PD004615']);
+checa('  o modal diz quantos de sublimação ficaram de fora', await p.evaluate(() => [...document.querySelectorAll('.etq-it .r')].map(x => x.textContent).filter(t => /sublima/.test(t))),
+  ['2 layouts · 8 peças · 2 de sublimação fora', 'só tem layout de sublimação']);
+if (FOTO) { await p.waitForTimeout(400); await p.screenshot({ path: FOTO + '/modal-subli.png' }); }
+checa('  os 3 com problema em vermelho', await p.evaluate(() => [...document.querySelectorAll('.etq-it.erro .r')].map(x => x.textContent.slice(0, 9))), ['não abriu', 'sem peças', 'só tem la']);
 RECADOS.length = 0; await p.click('#etqFeito');
 await p.waitForFunction(() => !ATV.fila.length && !ATV.enviando, null, { timeout: 15000 });
-checa('  marca só o que saiu no JSON', RECADOS.map(r => r.id), ['4610']);
+checa('  marca só o que saiu no JSON', RECADOS.map(r => r.id), ['4610', '4615']);
 
 console.log('\n[6] tirar a marca, e o papel');
 RECADOS.length = 0;

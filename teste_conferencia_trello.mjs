@@ -3,7 +3,7 @@
    Pedido do Henrique (24 e 26/11/2026), metodo A do wireframe: uma pagina
    propria dentro da Atividade, na mesma semana, que le o Trello e mostra
    cada pedido de DTF com a coluna do cartao, as tags e o link. A suite cobra:
-     · so entram os pedidos com DTF no Departamento (DTF + Silk tambem)
+     · entram os pedidos com DTF ou Silk no Departamento (v3.392); so Sublimação fica de fora
      · tags de DTF: as fixas (URGENTE, EVENTO, DTF ENVIADO) e so a etapa
        mais adiantada do ciclo FICHA OK, DTF MONTADO, REVISAR DTF, REVISAO H;
        acento e caixa nao importam (REVISAO H = REVISÃO H)
@@ -45,6 +45,8 @@ const PEDIDOS = {
   d: ped('d', 4430, 'ARENA CROSS', '18', 'DTF', 77),
   e: ped('e', 4439, 'TIA KAROL SPORTS', '21', 'DTF', 60),
   f: ped('f', 4441, 'NOMES DO QUADRO', '21', 'DTF', 30),
+  g: ped('g', 4450, 'SO SILK', '22', 'Silk', 40),
+  h: ped('h', 4451, 'SILK COM SUBLI', '22', 'Silk + Sublimação', 50),
 };
 await p.route('**/api/ft/atv/mes*', r => { const k = new URL(r.request().url()).searchParams.get('mes');
   r.fulfill({ status: 200, headers: CORS, contentType: 'application/json',
@@ -69,6 +71,8 @@ await p.route('**/api/trello/conferencia', async r => {
       f: { como: 'numero', cartao: cart('PD004441 NOMES DO QUADRO', 'PRENSA', [tg('DTF', 'orange'), tg('CONF. HENRIQUE OK', 'blue'),
         tg('DTF MONTADO', 'lime_dark'), tg('REVISAR DTF', 'red'), tg('FICHA TÉCNICA OK!', 'red_light'), tg('REVISAO H', 'blue'),
         tg('DTF ENVIADO PARA GRUPO', 'green_light')]) },
+      g: { como: 'numero', cartao: cart('PD004450 SO SILK', 'SILK', [tg('SILK', 'orange'), tg('URGENTE', 'red')]) },
+      h: { como: '', cartao: null },
     } }) });
 });
 
@@ -83,17 +87,18 @@ await p.evaluate(() => {
   ATV.semana = '2026-08-17';
   atvAlternar(true);
 });
-await p.waitForFunction(() => !ATV.carregando && ATV.todasDaSemana.length === 6, null, { timeout: 30000 });
+await p.waitForFunction(() => !ATV.carregando && ATV.todasDaSemana.length === 8, null, { timeout: 30000 });
 
 console.log('\n[1] o botao abre a Conferencia e le o Trello sozinho');
 checa('o item Conferência do Trello existe no painel', await p.evaluate(() => !!document.getElementById('miAtvConf')), true);
 await p.evaluate(() => document.getElementById('miAtvConf').click());
 await p.waitForFunction(() => confLido() && !CONF.lendo, null, { timeout: 30000 });
 checa('leu o Trello uma vez ao abrir', CHAMADAS, 1);
-checa('titulo da pagina', await p.evaluate(() => document.querySelector('#atvPage .atv-cab h2').textContent), 'Conferência do Trello · DTF');
-checa('mandou so os de DTF, so id, numero e cliente', PEDIDOS_ENVIADOS,
+checa('titulo da pagina', await p.evaluate(() => document.querySelector('#atvPage .atv-cab h2').textContent), 'Conferência do Trello · Silk e DTF');
+checa('mandou so os de silk e DTF, so id, numero e cliente', PEDIDOS_ENVIADOS,
   [{ id: 'a', pedido: 'PD004421', cliente: 'SUPERE SPORTS LTDA' }, { id: 'c', pedido: 'PD004428', cliente: 'ATLETICA MEDICINA UFG' },
-   { id: 'd', pedido: 'PD004430', cliente: 'ARENA CROSS' }, { id: 'e', pedido: 'PD004439', cliente: 'TIA KAROL SPORTS' }, { id: 'f', pedido: 'PD004441', cliente: 'NOMES DO QUADRO' }]);
+   { id: 'd', pedido: 'PD004430', cliente: 'ARENA CROSS' }, { id: 'e', pedido: 'PD004439', cliente: 'TIA KAROL SPORTS' }, { id: 'f', pedido: 'PD004441', cliente: 'NOMES DO QUADRO' },
+   { id: 'g', pedido: 'PD004450', cliente: 'SO SILK' }, { id: 'h', pedido: 'PD004451', cliente: 'SILK COM SUBLI' }]);
 
 const linhas = () => p.evaluate(() => [...document.querySelectorAll('#atvPage .atv-linha.conf')].map(l => ({
   ped: l.querySelector('.ped').textContent,
@@ -103,7 +108,9 @@ const linhas = () => p.evaluate(() => [...document.querySelectorAll('#atvPage .a
   link: (l.querySelector('.conf-link') || {}).href || '' })));
 let L = await linhas();
 console.log('\n[2] as linhas');
-checa('4 pedidos de DTF, Sublimação fora', L.map(x => x.ped), ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441']);
+checa('silk e DTF entram, so Sublimação fora', L.map(x => x.ped), ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441', 'PD004450', 'PD004451']);
+checa('o quadro separa DTF, silk e os dois', await p.evaluate(() => document.querySelector('#atvPage .c-ped .pe').textContent), '4 DTF · 2 silk · 1 DTF + silk');
+checa('cartao de silk: so a tag fixa', L[5].tags, ['URGENTE']);
 checa('fixas na ordem e so a ultima etapa do ciclo', L[0].tags, ['URGENTE', 'DTF ENTREGUE', 'revisao h']);
 checa('nomes do quadro: DTF ENVIADO curto e REVISAO H', L[4].tags, ['DTF ENVIADO', 'REVISAO H']);
 checa('ciclo sem REVISAO H mostra REVISAR DTF', await p.evaluate(() => confTagsDtf([{ n: 'FICHA TÉCNICA OK!' }, { n: 'DTF MONTADO' },
@@ -115,14 +122,14 @@ checa('tag fora da regra (CONFERIDO HENRIQUE) nao aparece', L[0].tags.includes('
 checa('sem acento casa: DTF ENTREGUE ... IMPRESSAO primeiro', L[2].tags, ['DTF ENTREGUE', 'REVISAR']);
 checa('nome curto, e o inteiro no mouse', await p.evaluate(() => { const t = [...document.querySelectorAll('#atvPage .conf-tag')].find(x => x.textContent === 'DTF ENTREGUE');
   return [t.textContent, t.title]; }), ['DTF ENTREGUE', 'DTF ENTREGUE PARA IMPRESSÃO']);
-checa('cartao sem nenhuma das 5', await p.evaluate(() => document.querySelectorAll('#atvPage .atv-linha.conf')[1].querySelector('.tags').textContent), 'nenhuma das tags de DTF');
-checa('avisos', L.map(x => x.aviso), ['', 'SÓ PELO NOME', '2 CARTÕES COM O Nº', 'SEM CARTÃO', '']);
-checa('coluna do Trello', L.map(x => x.col), ['PRENSA DTF', 'ARTE', 'IMPRESSÃO DTF', '', 'PRENSA']);
+checa('cartao sem nenhuma das 5', await p.evaluate(() => document.querySelectorAll('#atvPage .atv-linha.conf')[1].querySelector('.tags').textContent), 'nenhuma das tags da conferência');
+checa('avisos', L.map(x => x.aviso), ['', 'SÓ PELO NOME', '2 CARTÕES COM O Nº', 'SEM CARTÃO', '', '', 'SEM CARTÃO']);
+checa('coluna do Trello', L.map(x => x.col), ['PRENSA DTF', 'ARTE', 'IMPRESSÃO DTF', '', 'PRENSA', 'SILK', '']);
 checa('link do cartão', [L[0].link, L[3].link], ['https://trello.com/c/15', '']);
 checa('cor da tag vem do Trello (red)', await p.evaluate(() => getComputedStyle(document.querySelector('.conf-tag')).backgroundColor), 'rgb(201, 55, 44)');
 checa('tag clara com texto escuro', await p.evaluate(() => getComputedStyle([...document.querySelectorAll('.conf-tag')][2]).color), 'rgb(23, 43, 77)');
 checa('quadros: pedidos, achados, so nome, sem cartao', await p.evaluate(() =>
-  [...document.querySelectorAll('#atvPage .atv-card .val')].map(v => v.textContent)), ['5', '4', '1', '1']);
+  [...document.querySelectorAll('#atvPage .atv-card .val')].map(v => v.textContent)), ['7', '5', '1', '2']);
 checa('linha da conferencia nao tem etapa clicavel', await p.evaluate(() => document.querySelectorAll('#atvPage .atv-linha.conf .atv-chip').length), 0);
 
 console.log('\n[2b] tags numa linha so, com o ... e o pop-up');
@@ -164,7 +171,7 @@ let TT = await p.evaluate(() => { const l = document.querySelector('#atvPage .at
     vazio: document.querySelectorAll('#atvPage .atv-linha.conf')[1].querySelector('.tags').textContent }; });
 checa('todas as tags do cartao, na ordem do Trello', TT.tags, ['URGENTE', 'CONFERIDO HENRIQUE', 'MONTAGEM', 'DTF ENTREGUE', 'revisao h', 'REVISAR']);
 checa('a tag fora da lista tambem aparece', TT.tags.includes('URGENTE'), true);
-checa('o botao vira Só as tags de DTF', TT.bt, 'Só as tags de DTF');
+checa('o botao vira Só as tags da conferência', TT.bt, 'Só as tags da conferência');
 checa('cartao com tag fora da lista mostra a tag', await p.evaluate(() =>
   [...document.querySelectorAll('#atvPage .atv-linha.conf')[1].querySelectorAll('.conf-tag')].map(t => t.textContent)), ['ARTE APROVADA']);
 checa('nao relê o Trello ao trocar', CHAMADAS, 1);
@@ -180,11 +187,11 @@ let papel = await p.evaluate(() => { CONF.ativo = true; const n = atvMontaImpres
     pedidos: [...f.querySelectorAll('tbody td.ped')].map(t => t.textContent),
     caixas: [...f.querySelectorAll('.atv-f-res .cx .v')].map(v => v.textContent) };
   atvDesmontaImpressao(); return r; });
-checa('folha com o titulo da conferencia', papel.h3, 'Conferência do Trello · DTF');
+checa('folha com o titulo da conferencia', papel.h3, 'Conferência do Trello · Silk e DTF');
 checa('TAGS DO TRELLO logo depois do NOME', papel.ths.slice(0, 4), ['Pedido', 'Nome', 'ETQ', 'Tags do Trello']);
-checa('no papel, so os de DTF', papel.pedidos, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441']);
+checa('no papel, so os de silk e DTF', papel.pedidos, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441', 'PD004450', 'PD004451']);
 checa('no papel, as tags na ordem', papel.tags[0], ['URGENTE', 'DTF ENTREGUE', 'revisao h']);
-checa('no papel, os quatro quadros', papel.caixas, ['5', '4', '1', '1']);
+checa('no papel, os quatro quadros', papel.caixas, ['7', '5', '1', '2']);
 
 console.log('\n[4] voltar para a Atividade');
 await p.evaluate(() => document.getElementById('confVolta').click());
@@ -194,13 +201,13 @@ checa('a Atividade volta com as colunas dela', await p.evaluate(() =>
 papel = await p.evaluate(() => { atvMontaImpressao(); const f = document.querySelector('#atvPrint');
   const r = [f.querySelector('h3').textContent, [...f.querySelectorAll('thead th')].length, f.querySelectorAll('tbody td.ped').length];
   atvDesmontaImpressao(); return r; });
-checa('a impressao da Atividade continua igual', papel, ['Relatório de Atividade', 10, 6]);
+checa('a impressao da Atividade continua igual', papel, ['Relatório de Atividade', 10, 8]);
 
 console.log('\n[4b] a lupa do DTF (v3.388): abre o Fourtime Companion');
 await p.evaluate(() => confAbre());
 await p.waitForFunction(() => confLido() && !CONF.lendo, null, { timeout: 30000 });
 const LU = await p.evaluate(() => [...document.querySelectorAll('#atvPage .atv-linha.conf .ped .conf-lupa')].map(b => b.dataset.ped));
-checa('uma lupa ao lado de cada numero de pedido', LU, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441']);
+checa('uma lupa ao lado de cada numero de pedido', LU, ['PD004421', 'PD004428', 'PD004430', 'PD004439', 'PD004441', 'PD004450', 'PD004451']);
 checa('pasta padrao do DTF 2026', await p.evaluate(() => dtfPasta()), 'G:\\Meu Drive\\# ETIQUETAS - VEGETAL - DTF\\DTF\\DTF 2026');
 checa('o link do Companion', await p.evaluate(() => dtfLink('PD004580')),
   'fourtime-companion://buscar?pasta=G%3A%5CMeu%20Drive%5C%23%20ETIQUETAS%20-%20VEGETAL%20-%20DTF%5CDTF%5CDTF%202026&q=PD004580');
@@ -228,7 +235,7 @@ checa('nao fica relendo sozinho depois do erro', await p.evaluate(async () => { 
 ERRO = '';
 await p.evaluate(() => document.getElementById('confLer').click());
 await p.waitForFunction(() => confLido() && !CONF.lendo, null, { timeout: 30000 });
-checa('Ler de novo funciona depois do erro', (await linhas()).length, 5);
+checa('Ler de novo funciona depois do erro', (await linhas()).length, 7);
 
 console.log('\n[6] sair da Atividade desliga a Conferencia');
 checa('fechar a secao volta CONF.ativo a falso', await p.evaluate(() => { atvAlternar(false); return CONF.ativo; }), false);

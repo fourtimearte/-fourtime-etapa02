@@ -59,7 +59,7 @@ const SUITES = [
   'teste_semana_domingo',
   /* v3.390 — arrastar dentro do dia guarda a ordem */
   'teste_ordem_do_dia',
-  'teste_exporta_etiquetas', /* v3.391: JSON de vários pedidos e a tag ETQ */
+  'teste_exporta_etiquetas', /* v3.391: JSON de vários pedidos e a tag ETQ; v3.392: sem os layouts de sublimação */
   'teste_ordem_servidor',
   /* v3.348 — a mesclagem do servidor: a exclusão vence o cadastro do
      mesmo envio, e a lápide só cede ao admin. É a regra que obriga o
@@ -94,7 +94,7 @@ const SUITES = [
   'teste_tecidos_novos',     /* v3.383: SPEED e FURADINHA C/ ELASTANO LIGHT e PLUS */
   'teste_fornecedor',        /* v3.383: fornecedor do tecido, Banco Fornecedores e telefone */
   'teste_16a',               /* v3.384: o 16A no fim da grade infantil */
-  'teste_conferencia_trello', /* v3.385: Conferência do Trello, DTF, tags na ordem */
+  'teste_conferencia_trello', /* v3.385: Conferência do Trello, silk e DTF, tags na ordem */
   'teste_conferencia_servidor', /* v3.385: achar o cartão pelo número ou pelo nome */
   /* v3.361 - varios meses no relatorio. O seletor virou grade de doze
      botoes; cada mes continua guardado sozinho no seu .ftr e o combinado
